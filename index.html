@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic QR Location Redirect</title>
+  <style>
+    :root {
+      --panel: rgba(255, 252, 246, 0.9);
+      --text: #1f2933;
+      --muted: #52606d;
+      --accent: #d97706;
+      --accent-dark: #9a3412;
+      --line: rgba(31, 41, 51, 0.12);
+      --shadow: 0 24px 60px rgba(58, 44, 18, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(217, 119, 6, 0.2), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(146, 64, 14, 0.14), transparent 28%),
+        linear-gradient(135deg, #f7f3ea 0%, #efe5d0 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: min(100%, 920px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+    }
+
+    .content {
+      display: grid;
+      gap: 32px;
+      grid-template-columns: 1.2fr 0.8fr;
+      padding: 36px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      color: var(--accent-dark);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.2rem, 5vw, 4.6rem);
+      line-height: 0.94;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(31, 41, 51, 0.1);
+      border-radius: 22px;
+      padding: 22px;
+    }
+
+    .qr-panel {
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    #qrImage {
+      width: min(100%, 280px);
+      height: auto;
+      background: white;
+      border-radius: 18px;
+      padding: 14px;
+      border: 1px solid rgba(31, 41, 51, 0.08);
+      display: block;
+    }
+
+    .url-box,
+    .status {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(31, 41, 51, 0.04);
+      border: 1px solid rgba(31, 41, 51, 0.08);
+      word-break: break-word;
+    }
+
+    .status strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font: inherit;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      box-shadow: 0 12px 24px rgba(154, 52, 18, 0.22);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.92em;
+    }
+
+    @media (max-width: 760px) {
+      .content {
+        grid-template-columns: 1fr;
+        padding: 24px;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 12vw, 3.4rem);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="content" id="builderView">
+      <div class="stack">
+        <div>
+          <p class="eyebrow">Dynamic QR</p>
+          <h1>Scan. Allow location. Redirect instantly.</h1>
+          <p>
+            This QR code points to a landing page that asks the scanner for their live
+            location and then redirects them to that exact spot in Google Maps.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="status">
+            <strong>How it works</strong>
+            The QR always encodes this page in scan mode. When someone scans it on their phone,
+            their browser requests GPS permission and redirects using that device's coordinates.
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Notes</strong>
+          <ul>
+            <li>Geolocation works on <code>https://</code> or <code>http://localhost</code>.</li>
+            <li>The scanner must allow location permission.</li>
+            <li>The QR image is generated locally from this page, so it updates with the current URL.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card qr-panel">
+        <img id="qrImage" alt="Dynamic QR code that opens the scan page">
+        <div class="url-box" id="qrUrl"></div>
+      </div>
+    </section>
+
+    <section class="content hidden" id="scanView">
+      <div class="stack">
+        <div>
+          <p class="eyebrow">Scan Mode</p>
+          <h1>Finding your current location.</h1>
+          <p>
+            Allow location access on this device. As soon as coordinates are available,
+            you'll be redirected automatically.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="status" id="scanStatus">
+            <strong>Waiting for permission</strong>
+            Your browser is about to request access to this device's location.
+          </div>
+        </div>
+
+        <div>
+          <button id="retryButton" class="hidden" type="button">Try Again</button>
+        </div>
+      </div>
+
+      <div class="card qr-panel">
+        <div class="status">
+          <strong>Redirect target</strong>
+          <code>https://www.google.com/maps?q=latitude,longitude</code>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const builderView = document.getElementById("builderView");
+    const scanView = document.getElementById("scanView");
+    const qrImage = document.getElementById("qrImage");
+    const qrUrl = document.getElementById("qrUrl");
+    const scanStatus = document.getElementById("scanStatus");
+    const retryButton = document.getElementById("retryButton");
+
+    const scanUrl = new URL(window.location.href);
+    scanUrl.searchParams.set("scan", "1");
+
+    function setStatus(title, message) {
+      scanStatus.innerHTML = "<strong>" + title + "</strong>" + message;
+    }
+
+    function createFallbackGraphic(text) {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 420;
+      canvas.height = 420;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 420, 420);
+      ctx.strokeStyle = "#d1d5db";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(20, 20, 380, 380);
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 28px Georgia";
+      ctx.textAlign = "center";
+      ctx.fillText("QR could not load", 210, 170);
+
+      ctx.fillStyle = "#52606d";
+      ctx.font = "20px Georgia";
+      ctx.fillText("Open this URL manually:", 210, 220);
+
+      const shortText = text.length > 42 ? text.slice(0, 39) + "..." : text;
+      ctx.font = "18px monospace";
+      ctx.fillText(shortText, 210, 258);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function redirectToCurrentLocation() {
+      if (!navigator.geolocation) {
+        retryButton.classList.remove("hidden");
+        setStatus("Location unavailable", "This browser does not support geolocation.");
+        return;
+      }
+
+      setStatus("Requesting live coordinates", "Waiting for this device to provide location.");
+      retryButton.classList.add("hidden");
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const latitude = position.coords.latitude;
+          const longitude = position.coords.longitude;
+          setStatus("Location found", "Redirecting now using this device's coordinates.");
+          window.location.href = "https://www.google.com/maps?q=" + latitude + "," + longitude;
+        },
+        (error) => {
+          const messageByCode = {
+            1: "Permission was denied on this device.",
+            2: "The browser could not determine the current position.",
+            3: "Location lookup timed out before coordinates were returned."
+          };
+
+          retryButton.classList.remove("hidden");
+          setStatus(
+            "Could not redirect",
+            messageByCode[error.code] || "An unknown location error occurred."
+          );
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    retryButton.addEventListener("click", redirectToCurrentLocation);
+
+    if (new URLSearchParams(window.location.search).get("scan") === "1") {
+      builderView.classList.add("hidden");
+      scanView.classList.remove("hidden");
+      redirectToCurrentLocation();
+    } else {
+      const targetUrl = scanUrl.toString();
+      qrUrl.textContent = targetUrl;
+      qrImage.src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=" +
+        encodeURIComponent(targetUrl);
+      qrImage.onerror = function () {
+        qrImage.src = createFallbackGraphic(targetUrl);
+      };
+    }
+  </script>
+</body>
+</html>
